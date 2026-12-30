@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Puntos a revisar</title>
+<meta name="description" content="Relevamiento de siniestros y fallas de infraestructura en rutas de Corrientes, con lista de tramos ordenados por riesgo y mapa. Autora: Lic. Mayra J. Gonske.">
+<meta name="author" content="Lic. Mayra J. Gonske">
+<meta name="theme-color" content="#23272c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Puntos a revisar">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181b,#eceef0);--soft:light-dark(#5a6068,#a3a9b0);--line:light-dark(#dfe2e6,#2c3036);--panel:light-dark(#f3f4f6,#1b1e22);--asf:#23272c;--yel:#f5c400;--red:#d7261e;--ok:#2f7d4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+header{background:var(--asf);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px 26px;position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:10px;height:4px;background:repeating-linear-gradient(90deg,var(--yel) 0 34px,transparent 34px 58px)}
+header h1{margin:0;font-size:34px;line-height:1.05;font-weight:800}
+header p{margin:6px 0 0;color:#c9cdd2;font-size:14px}
+header .aut{margin-top:2px;font-size:13px;color:#9aa0a7}
+main{max-width:760px;margin:0 auto;padding:16px}
+h2{font-size:22px;margin:18px 0 8px;line-height:1.15}
+.note{font-size:13px;color:var(--soft)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px}
+.bar label{font-size:14px;color:var(--soft)}
+select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:10px;width:100%;min-height:44px}
+textarea{min-height:80px}
+.bar select{width:auto}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--yel);outline-offset:1px}
+button{font:inherit;font-weight:700;border:0;border-radius:8px;min-height:44px;padding:10px 16px;cursor:pointer;background:var(--panel);color:var(--ink)}
+button.pri{background:var(--yel);color:#16181b}
+button.del{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+.card{border:1.5px solid var(--line);border-radius:12px;margin:10px 0;overflow:hidden}
+.card>button{width:100%;text-align:start;background:transparent;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border-radius:0}
+.rk{font-size:30px;font-weight:800;color:var(--soft);width:1.6em;text-align:center}
+.tt{font-weight:800;font-size:18px;line-height:1.2}
+.sub{font-size:14px;color:var(--soft);font-weight:400}
+.pt{text-align:end}.pt b{display:block;font-size:30px;line-height:1;font-weight:800}.pt span{font-size:12px;color:var(--soft);font-weight:400}
+.hot .pt b{color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{font-size:13px;padding:2px 8px;border-radius:99px;background:var(--panel);font-weight:600}
+.chip.f{background:var(--red);color:#fff}.chip.g{background:var(--yel);color:#16181b}
+.det{padding:0 12px 12px;border-top:1px solid var(--line)}
+.rec{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.rec:last-child{border-bottom:0}
+.rec .k{font-weight:700}
+.rec img{display:block;max-width:100%;max-height:220px;border-radius:8px;margin-top:6px}
+.rec .acts{margin-top:6px;display:flex;gap:8px;flex-wrap:wrap}
+.empty{padding:20px;border:1.5px dashed var(--line);border-radius:12px;color:var(--soft)}
+form{display:grid;gap:14px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+fieldset{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
+legend{font-weight:700;padding:0 4px}
+.f label{display:block;font-weight:600;margin-bottom:4px}
+.gps{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{display:flex;align-items:center;gap:6px;background:var(--panel);border-radius:99px;padding:6px 12px;min-height:44px;font-weight:600;cursor:pointer}
+.checks input{width:20px;min-height:0;height:20px;margin:0;accent-color:var(--asf)}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px;cursor:pointer;font-weight:700}
+.seg input{width:18px;min-height:0;height:18px;margin:0}
+.seg label:has(input:checked){border-color:var(--asf);background:var(--panel)}
+.msg{font-weight:700;color:var(--ok);min-height:1.5em}
+.warn{background:var(--panel);border-left:4px solid var(--yel);padding:10px 12px;border-radius:6px;font-size:14px}
+#mapa{height:62vh;min-height:360px;border-radius:12px;border:1.5px solid var(--line)}
+.ley{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--soft);margin:8px 0}
+.ley span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--red);display:inline-block}
+.dia{width:11px;height:11px;background:var(--yel);transform:rotate(45deg);display:inline-block;border:1px solid #16181b}
+.dash{width:12px;height:12px;border-radius:50%;border:1.5px dashed var(--soft);display:inline-block}
+.mk-f{background:var(--yel);border:1.5px solid #16181b;transform:rotate(45deg);width:14px!important;height:14px!important}
+.mk-f.ap{opacity:.6;border-style:dashed}
+.leaflet-popup-content{font:14px/1.4 Overpass,system-ui,sans-serif}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--asf);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:1000}
+nav button{background:transparent;color:#c9cdd2;font-size:13px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=true]{color:var(--yel)}
+.view[hidden]{display:none}
+dialog{border:0;border-radius:12px;padding:18px;max-width:340px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.drow{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+#login{max-width:420px;margin:24px auto;padding:0 16px}
+#login form{margin-top:12px}
+.err{font-weight:700;color:var(--red);min-height:1.5em}
+.sesion{margin-top:8px;font-size:13px;color:#c9cdd2;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sesion button{min-height:32px;padding:4px 10px;font-size:13px;background:transparent;color:#fff;border:1px solid #6b7178}
+.sync{font-size:13px;color:var(--soft);margin:0 0 8px}
+body.fuera main,body.fuera nav,body.fuera footer{display:none}
+body:not(.fuera) #login{display:none}
+footer{max-width:760px;margin:0 auto;padding:8px 16px 20px;font-size:13px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="fuera">
+<header>
+  <h1>Puntos a revisar</h1>
+  <p>Siniestros y fallas de la ruta, ordenados por riesgo</p>
+  <p class="aut">Autora: Lic. Mayra J. Gonske</p>
+  <div class="sesion" id="sesion" hidden><span id="quienSoy"></span><button type="button" id="bSalir">Salir</button></div>
+</header>
+
+<section id="login" aria-labelledby="lTit">
+  <h2 id="lTit">Entrar</h2>
+  <p class="note">Solo pueden entrar las personas que dio de alta la responsable del proyecto.</p>
+  <form id="formLogin">
+    <div class="f"><label for="lMail">Correo</label><input id="lMail" type="email" autocomplete="username" required></div>
+    <div class="f"><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+    <button class="pri" type="submit">Entrar</button>
+    <button type="button" id="bOlvido">Olvidé mi contraseña</button>
+    <div class="err" id="lMsg" role="status"></div>
+  </form>
+</section>
+
+<main>
+  <section class="view" id="v-lista">
+    <p class="sync" id="sync" role="status"></p>
+    <div class="bar">
+      <label for="fRuta">Ruta</label>
+      <select id="fRuta"><option value="">Todas</option></select>
+      <label for="fTramo">Tramos de</label>
+      <select id="fTramo"><option value="1">1 km</option><option value="2" selected>2 km</option><option value="5">5 km</option></select>
+    </div>
+    <div id="lista"></div>
+    <h2>Tramos a vigilar</h2>
+    <p class="note">Sin siniestros cargados, pero con alguna falla grave.</p>
+    <div id="vigilar"></div>
+    <p class="note">Orden: puntaje de siniestros (fallecidos × 10, heridos graves × 4, heridos leves × 1). Con el mismo puntaje, primero el tramo con más siniestros y después el que tiene más fallas graves.</p>
+  </section>
+
+  <section class="view" id="v-map" hidden>
+    <h2>Mapa</h2>
+    <div class="bar">
+      <label for="mRuta">Ruta</label>
+      <select id="mRuta"><option value="">Todas</option></select>
+      <label for="mVer">Ver</label>
+      <select id="mVer"><option value="todo">Siniestros y fallas</option><option value="sin">Solo siniestros</option><option value="fal">Solo fallas</option></select>
+    </div>
+    <div id="mapa" role="application" aria-label="Mapa con los puntos cargados"></div>
+    <div class="ley"><span><i class="dot"></i>Siniestro, más grande cuanto más puntaje</span><span><i class="dia"></i>Falla de la ruta</span><span><i class="dash"></i>Sin coordenadas: dibujado en su localidad</span></div>
+    <p class="note" id="mNota">Elegí arriba a la derecha del mapa entre Calles y rutas o Satelital. El mapa necesita señal.</p>
+  </section>
+
+  <section class="view" id="v-sin" hidden>
+    <h2>Cargar siniestro</h2>
+    <form id="formSin">
+      <div class="f"><label>Fuente</label>
+        <div class="seg"><label><input type="radio" name="sFuente" value="Policía" checked>Policía</label><label><input type="radio" name="sFuente" value="Noticia">Noticia</label><label><input type="radio" name="sFuente" value="Otra">Otra</label></div>
+      </div>
+      <div class="row">
+        <div class="f"><label for="sFecha">Fecha</label><input type="date" id="sFecha" required></div>
+        <div class="f"><label for="sHora">Hora</label><input type="time" id="sHora"></div>
+      </div>
+      <div class="row">
+        <div class="f"><label for="sRuta">Ruta</label><input id="sRuta" list="rutas" placeholder="RP 27" required></div>
+        <div class="f"><label for="sKm">Km</label><input id="sKm" type="number" inputmode="decimal" step="0.1" min="0" placeholder="108,5"></div>
+      </div>
+      <div class="f"><label for="sLoc">Localidad</label><input id="sLoc" list="locs" required></div>
+      <div class="f"><label for="sCoord">Coordenadas (opcional)</label>
+        <div class="gps"><input id="sCoord" placeholder="-28.4712, -59.0378"><button type="button" data-gps="sCoord">Usar mi ubicación</button></div></div>
+      <div class="f"><label for="sTipo">Tipo de siniestro</label><select id="sTipo" required><option value="">Elegí</option></select></div>
+      <fieldset><legend>Víctimas</legend>
+        <div class="row">
+          <div class="f"><label for="sF">Fallecidos</label><input id="sF" type="number" inputmode="numeric" min="0" value="0"></div>
+          <div class="f"><label for="sG">Heridos graves</label><input id="sG" type="number" inputmode="numeric" min="0" value="0"></div>
+          <div class="f"><label for="sL">Heridos leves</label><input id="sL" type="number" inputmode="numeric" min="0" value="0"></div>
+        </div>
+      </fieldset>
+      <fieldset><legend>Quiénes intervienen</legend><div class="checks" id="sInt"></div></fieldset>
+      <div class="f"><label for="sRef">Referencia de la fuente</label><input id="sRef" placeholder="Nº de acta, medio o enlace"></div>
+      <div class="f"><label for="sObs">Observación</label><textarea id="sObs"></textarea></div>
+      <button class="pri" type="submit">Guardar siniestro</button>
+      <div class="msg" id="sMsg" role="status"></div>
+    </form>
+  </section>
+
+  <section class="view" id="v-fal" hidden>
+    <h2>Cargar falla de la ruta</h2>
+    <form id="formFal">
+      <div class="row">
+        <div class="f"><label for="aRuta">Ruta</label><input id="aRuta" list="rutas" placeholder="RP 99" required></div>
+        <div class="f"><label for="aKm">Progresiva (km)</label><input id="aKm" type="number" inputmode="decimal" step="0.01" min="0" placeholder="12,30" required></div>
+      </div>
+      <div class="f"><label for="aLoc">Localidad más cercana</label><input id="aLoc" list="locs"></div>
+      <div class="f"><label for="aCoord">Coordenadas</label>
+        <div class="gps"><input id="aCoord" placeholder="-28.4712, -59.0378"><button type="button" data-gps="aCoord">Usar mi ubicación</button></div></div>
+      <div class="f"><label for="aFam">Tipo de falla</label><select id="aFam" required><option value="">Elegí</option></select></div>
+      <div class="f"><label for="aDet">Detalle</label><select id="aDet" required><option value="">Elegí primero el tipo</option></select></div>
+      <div class="f"><label>Gravedad</label>
+        <div class="seg"><label><input type="radio" name="aGrav" value="leve">Leve</label><label><input type="radio" name="aGrav" value="moderada" checked>Moderada</label><label><input type="radio" name="aGrav" value="grave">Grave</label></div>
+      </div>
+      <div class="f"><label for="aFoto">Foto</label><input id="aFoto" type="file" accept="image/*" capture="environment"></div>
+      <div class="f"><label for="aObs">Observación en el lugar</label><textarea id="aObs" placeholder="Lo que se ve, tal cual"></textarea></div>
+      <div class="f"><label for="aQuien">Relevó</label><input id="aQuien" placeholder="Nombre de quien carga"></div>
+      <button class="pri" type="submit">Guardar falla</button>
+      <div class="msg" id="aMsg" role="status"></div>
+    </form>
+  </section>
+
+  <section class="view" id="v-dat" hidden>
+    <h2>Datos</h2>
+    <p id="dCuenta"></p>
+    <p class="warn">Todo lo que carga cada persona se guarda en la base del proyecto, protegida con contraseña. Si no hay señal, queda en el teléfono y se sube solo cuando vuelve la conexión.</p>
+    <div id="viejos" hidden>
+      <h2>Datos de la versión anterior</h2>
+      <p id="viejosTxt"></p>
+      <div class="bar"><button class="pri" id="bViejos" type="button">Subir a la base</button></div>
+    </div>
+    <h2>Copias</h2>
+    <div class="bar"><button id="bExp" type="button">Descargar copia completa</button><button id="bCsv" type="button">Descargar la lista para Excel</button></div>
+    <div class="f"><label for="iImp">Cargar un archivo de copia</label><input id="iImp" type="file" accept=".json,application/json"></div>
+    <div class="msg" id="dMsg" role="status"></div>
+    <p class="note">La copia completa lleva también las fotos, achicadas.</p>
+  </section>
+</main>
+
+<footer>Puntos a revisar · Autora: Lic. Mayra J. Gonske · Mapa: © colaboradores de OpenStreetMap · Imágenes satelitales: Esri y sus proveedores</footer>
+
+<datalist id="rutas"></datalist>
+<datalist id="locs"></datalist>
+
+<nav aria-label="Secciones">
+  <button type="button" data-v="lista" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Lista</button>
+  <button type="button" data-v="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>Mapa</button>
+  <button type="button" data-v="sin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.5"/></svg>Siniestro</button>
+  <button type="button" data-v="fal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2" transform="rotate(45 12 12)"/><path d="M12 9v4M12 15.5v.5"/></svg>Falla</button>
+  <button type="button" data-v="dat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Datos</button>
+</nav>
+
+<dialog id="dlg"><p id="dlgTxt"></p><div class="drow"><button type="button" id="dlgNo">Cancelar</button><button type="button" class="del" id="dlgSi">Borrar</button></div></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, getDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { firebaseConfig } from './firebase-config.js';
+{
+/* Puntos a revisar · Autora: Lic. Mayra J. Gonske */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const hoy = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const n0 = v => Math.max(0, parseInt(v, 10) || 0);
+const numKm = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : null; };
+const normRuta = r => { const m = String(r || '').match(/(\d+)/); return m ? 'RP ' + m[1] : String(r || '').trim().toUpperCase(); };
+const sinAc = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+const TIPOS = ['Choque frontal','Choque por alcance','Choque lateral','Vuelco','Despiste','Atropello de peatón','Atropello de animal','Caída de moto','Otro'];
+const INTERV = ['Auto','Camioneta','Camión','Moto','Bicicleta','Peatón','Animal','Otro'];
+const FAM = {
+  'Geometría de la ruta': ['Curva cerrada','Curva sin peralte adecuado','Pendiente pronunciada','Visibilidad reducida','Intersección peligrosa'],
+  'Señalización y demarcación': ['Cartel faltante','Cartel caído o dañado','Cartel ilegible o tapado','Demarcación borrada','Falta de señal de curva'],
+  'Entorno y zona de despeje': ['Banquina rota o con desnivel','Obstáculo junto a la calzada','Falta de defensa','Anegamiento','Vegetación que tapa la visión','Calzada con pozos'],
+  'Interacción con el uso': ['Acceso sin señalizar','Cruce de animales','Zona escolar','Parada de colectivo','Ingreso de maquinaria agrícola','Paso de peatones o ciclistas']
+};
+const LOCS = ['Corrientes','Bella Vista','Lavalle','Saladas','Goya','Esquina','Mercedes','Curuzú Cuatiá','Paso de los Libres','Santo Tomé','Ituzaingó','Monte Caseros','Virasoro','Empedrado','San Luis del Palmar','Santa Lucía','Caá Catí','San Roque','Concepción','Mburucuyá','Santa Rosa','San Miguel','Sauce','Perugorría'];
+/* centro aproximado de cada localidad, para puntos sin coordenadas */
+const COORD = {'Corrientes':[-27.47,-58.83],'Bella Vista':[-28.51,-59.04],'Lavalle':[-29.02,-59.18],'Saladas':[-28.25,-58.62],'Goya':[-29.14,-59.26],'Esquina':[-30.01,-59.53],'Mercedes':[-29.18,-58.08],'Curuzú Cuatiá':[-29.79,-58.05],'Paso de los Libres':[-29.71,-57.09],'Santo Tomé':[-28.55,-56.04],'Ituzaingó':[-27.59,-56.69],'Monte Caseros':[-30.25,-57.64],'Virasoro':[-28.05,-56.02],'Empedrado':[-27.95,-58.81],'San Luis del Palmar':[-27.51,-58.56],'Santa Lucía':[-28.99,-59.10],'Caá Catí':[-27.75,-57.62],'San Roque':[-28.57,-58.71],'Concepción':[-28.39,-57.89],'Mburucuyá':[-28.05,-58.23],'Santa Rosa':[-28.27,-58.12],'San Miguel':[-27.99,-57.59],'Sauce':[-30.08,-58.79],'Perugorría':[-29.34,-58.61]};
+const COORDN = Object.fromEntries(Object.entries(COORD).map(([k, v]) => [sinAc(k), v]));
+
+/* ---------- base del proyecto (Firebase) ---------- */
+let REG = [], YO = '', cortar = null;
+const listo = firebaseConfig && firebaseConfig.apiKey && !/COMPLETAR/.test(firebaseConfig.apiKey);
+const app = listo ? initializeApp(firebaseConfig) : null;
+const auth = app ? getAuth(app) : null;
+const db = app ? initializeFirestore(app, { ignoreUndefinedProperties: true, localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }) : null;
+const avisoError = (donde, e) => { const t = e && e.code === 'permission-denied' ? 'No tenés permiso para eso. Solo quien cargó el registro o la responsable pueden cambiarlo.' : 'No se pudo subir a la base. Revisá la señal y probá de nuevo.'; $(donde).textContent = t; };
+/* Con o sin señal, el cambio queda en el teléfono al instante; la base lo recibe cuando hay conexión. */
+const guardar = (r, donde) => { r.cargadoPor = YO; setDoc(doc(db, 'registros', r.id), r).catch(e => avisoError(donde, e)); };
+const guardarFoto = (id, dataUrl, donde) => { setDoc(doc(db, 'fotos', id), { data: dataUrl, cargadoPor: YO }).catch(e => avisoError(donde, e)); };
+const fotosMem = {};
+async function leerFoto(id){ if (fotosMem[id]) return fotosMem[id]; const s = await getDoc(doc(db, 'fotos', id)); const d = s.exists() ? s.data().data : null; if (d) fotosMem[id] = d; return d; }
+function borrar(id){ const r = REG.find(x => x.id === id); deleteDoc(doc(db, 'registros', id)).catch(e => avisoError('dMsg', e)); if (r && r.foto) deleteDoc(doc(db, 'fotos', r.foto)).catch(() => {}); }
+function escuchar(){
+  if (cortar) cortar();
+  cortar = onSnapshot(collection(db, 'registros'), { includeMetadataChanges: true }, snap => {
+    REG = snap.docs.map(d => d.data());
+    const pend = snap.docs.filter(d => d.metadata.hasPendingWrites).length;
+    $('sync').textContent = pend ? pend + ' registro' + (pend === 1 ? '' : 's') + ' esperando señal para subir.' : (snap.metadata.fromCache ? 'Sin conexión: mostrando lo último guardado en este teléfono.' : 'Todo subido a la base.');
+    render();
+  }, e => { $('sync').textContent = e && e.code === 'permission-denied' ? 'Tu usuario todavía no tiene acceso a la base. Pedile a la responsable que te agregue.' : 'No se pudo leer la base.'; });
+}
+
+/* ---------- lista ---------- */
+function tramos(){
+  const size = +$('fTramo').value, fr = $('fRuta').value, T = {};
+  for (const r of REG){
+    const ruta = normRuta(r.ruta); if (fr && ruta !== fr) continue;
+    const km = numKm(r.km);
+    const key = km == null ? ruta + '|' + (r.loc || '?') : ruta + '|' + Math.floor(km / size) * size;
+    const t = T[key] || (T[key] = {ruta, km0: km == null ? null : Math.floor(km / size) * size, size, locs:{}, sin:[], fal:[], F:0, G:0, L:0, fg:0});
+    if (r.loc) t.locs[r.loc] = (t.locs[r.loc] || 0) + 1;
+    if (r.tipo === 'sin'){ t.sin.push(r); t.F += n0(r.F); t.G += n0(r.G); t.L += n0(r.L); }
+    else { t.fal.push(r); if (r.grav === 'grave') t.fg++; }
+  }
+  const arr = Object.values(T);
+  arr.forEach(t => { t.pts = t.F * 10 + t.G * 4 + t.L; t.loc = Object.entries(t.locs).sort((a,b) => b[1]-a[1]).map(x => x[0])[0] || ''; });
+  arr.sort((a,b) => b.pts - a.pts || b.sin.length - a.sin.length || b.fg - a.fg || b.fal.length - a.fal.length);
+  return arr;
+}
+const nombre = t => t.ruta + ' · ' + (t.km0 == null ? 'sin km' : 'km ' + t.km0 + ' a ' + (t.km0 + t.size));
+function recHTML(r){
+  const acts = '<div class="acts">' + (parseCoord(r.coord) ? '<button type="button" data-ver="' + esc(r.id) + '">Ver en el mapa</button>' : '') + '<button type="button" class="del" data-del="' + esc(r.id) + '">Borrar</button></div>';
+  if (r.tipo === 'sin'){
+    const v = [n0(r.F) && r.F + ' fallecido' + (r.F > 1 ? 's' : ''), n0(r.G) && r.G + ' grave' + (r.G > 1 ? 's' : ''), n0(r.L) && r.L + ' leve' + (r.L > 1 ? 's' : '')].filter(Boolean).join(', ') || 'sin víctimas';
+    return '<div class="rec"><span class="k">Siniestro · ' + esc(r.tipoS) + '</span><br>' + esc(r.fecha) + (r.hora ? ' ' + esc(r.hora) : '') + ' · km ' + esc(r.km ?? '—') + ' · ' + esc(r.loc) +
+      '<br>' + esc(v) + (r.interv && r.interv.length ? ' · ' + esc(r.interv.join(', ')) : '') + '<br><span class="sub">Fuente: ' + esc(r.fuente) + (r.ref ? ' · ' + esc(r.ref) : '') + '</span>' + (r.obs ? '<br>' + esc(r.obs) : '') + acts + '</div>';
+  }
+  const img = r.foto ? '<img alt="Foto de la falla" data-foto="' + esc(r.foto) + '">' : '';
+  return '<div class="rec"><span class="k">Falla ' + esc(r.grav) + ' · ' + esc(r.det) + '</span><br>' + esc(r.fam) + ' · progresiva ' + esc(r.km) + (r.coord ? ' · ' + esc(r.coord) : '') +
+    (r.obs ? '<br>' + esc(r.obs) : '') + '<br><span class="sub">' + esc(r.fecha) + (r.quien ? ' · relevó ' + esc(r.quien) : '') + '</span>' + img + acts + '</div>';
+}
+async function pintarFotos(root){
+  for (const img of root.querySelectorAll('img[data-foto]:not([src])')){
+    const id = img.dataset.foto;
+    try { const d = await leerFoto(id); if (d) img.src = d; else img.remove(); } catch { img.remove(); }
+  }
+}
+function cardHTML(t, i, hot){
+  const chips = [t.F && '<span class="chip f">' + t.F + ' fallecidos</span>', t.G && '<span class="chip g">' + t.G + ' graves</span>', t.L && '<span class="chip">' + t.L + ' leves</span>',
+    '<span class="chip">' + t.sin.length + ' siniestro' + (t.sin.length === 1 ? '' : 's') + '</span>',
+    t.fal.length && '<span class="chip">' + t.fal.length + ' falla' + (t.fal.length > 1 ? 's' : '') + (t.fg ? ', ' + t.fg + ' grave' + (t.fg > 1 ? 's' : '') : '') + '</span>'].filter(Boolean).join('');
+  return '<div class="card' + (hot ? ' hot' : '') + '"><button type="button" aria-expanded="false"><span class="rk">' + (i + 1) + '</span><span><span class="tt">' + esc(nombre(t)) + '</span><br><span class="sub">' + esc(t.loc) + '</span><span class="chips">' + chips + '</span></span>' +
+    '<span class="pt"><b>' + t.pts + '</b><span>puntos</span></span></button><div class="det" hidden>' + t.sin.concat(t.fal).map(recHTML).join('') + '</div></div>';
+}
+function opcionesRuta(sel){
+  const rutas = [...new Set(REG.map(r => normRuta(r.ruta)))].sort((a,b) => (parseInt(a.slice(3)) || 0) - (parseInt(b.slice(3)) || 0));
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Todas</option>' + rutas.map(r => '<option' + (r === cur ? ' selected' : '') + '>' + esc(r) + '</option>').join('');
+  return rutas;
+}
+function render(){
+  const T = tramos(), prin = T.filter(t => t.sin.length), vig = T.filter(t => !t.sin.length && t.fg), top = prin.length ? prin[0].pts : 0;
+  $('lista').innerHTML = prin.length ? prin.map((t, i) => cardHTML(t, i, t.pts > 0 && t.pts >= top * 0.66)).join('') : '<div class="empty">Todavía no hay siniestros cargados. Usá la pestaña Siniestro.</div>';
+  $('vigilar').innerHTML = vig.length ? vig.map((t, i) => cardHTML(t, i, false)).join('') : '<div class="empty">Ningún tramo sin siniestros tiene fallas graves.</div>';
+  const rutas = opcionesRuta($('fRuta')); opcionesRuta($('mRuta'));
+  $('rutas').innerHTML = [...new Set(rutas.concat(['RP 5','RP 13','RP 27','RP 99']))].map(r => '<option value="' + esc(r) + '">').join('');
+  const ns = REG.filter(r => r.tipo === 'sin').length, nf = REG.length - ns;
+  $('dCuenta').textContent = 'La base tiene ' + ns + ' siniestro' + (ns === 1 ? '' : 's') + ' y ' + nf + ' falla' + (nf === 1 ? '' : 's') + '.';
+  if (mapa) dibujarMapa();
+}
+
+/* ---------- mapa real ---------- */
+function parseCoord(t){
+  const m = String(t || '').match(/(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)/); if (!m) return null;
+  let a = parseFloat(m[1].replace(',', '.')), b = parseFloat(m[2].replace(',', '.'));
+  if (a < -50) [a, b] = [b, a];
+  return (a < -20 && a > -40 && b < -50 && b > -66) ? [a, b] : null;
+}
+let mapa = null, capa = null;
+function iniciarMapa(){
+  if (mapa || !window.L) { if (!window.L) $('mNota').textContent = 'El mapa no cargó. Revisá la señal y volvé a abrir esta pestaña.'; return; }
+  const calles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
+  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imágenes &copy; Esri y sus proveedores' });
+  const rutasSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Rutas &copy; Esri' });
+  const satRutas = L.layerGroup([sat, rutasSat]);
+  mapa = L.map('mapa', { layers: [calles] }).setView([-28.6, -57.9], 7);
+  L.control.layers({ 'Calles y rutas': calles, 'Satelital con rutas': satRutas }, null, { collapsed: false }).addTo(mapa);
+  L.control.scale({ imperial: false }).addTo(mapa);
+  capa = L.layerGroup().addTo(mapa);
+  dibujarMapa();
+}
+function dibujarMapa(){
+  if (!mapa) return;
+  capa.clearLayers();
+  const fr = $('mRuta').value, ver = $('mVer').value, cuenta = {}, pts = [];
+  const lista = REG.slice().sort((a, b) => (a.tipo === 'fal') - (b.tipo === 'fal'));
+  for (const r of lista){
+    if (fr && normRuta(r.ruta) !== fr) continue;
+    if (ver !== 'todo' && r.tipo !== ver) continue;
+    let ll = parseCoord(r.coord), ap = false;
+    if (!ll){ const c = COORDN[sinAc(r.loc)]; if (!c) continue; ap = true; const i = cuenta[r.loc] = (cuenta[r.loc] || 0) + 1; const ang = i * 2.4, rad = 0.012 * Math.sqrt(i); ll = [c[0] + rad * Math.sin(ang), c[1] + rad * Math.cos(ang)]; }
+    const pop = (ap ? '<p class="note">Ubicación aproximada: sin coordenadas, dibujado en ' + esc(r.loc) + '.</p>' : '') + recHTML(r).replace(/<div class="acts">.*?<\/div>/s, '');
+    let m;
+    if (r.tipo === 'sin'){ const p = n0(r.F) * 10 + n0(r.G) * 4 + n0(r.L); m = L.circleMarker(ll, { radius: Math.min(16, 6 + Math.sqrt(p) * 1.8), color: '#ffffff', weight: 1.5, fillColor: '#d7261e', fillOpacity: ap ? .5 : .9, dashArray: ap ? '3 3' : null }); }
+    else m = L.marker(ll, { icon: L.divIcon({ className: 'mk-f' + (ap ? ' ap' : ''), iconSize: [14, 14] }) });
+    m.bindPopup(pop, { maxWidth: 280 }).on('popupopen', e => pintarFotos(e.popup.getElement())).addTo(capa);
+    pts.push(ll);
+  }
+  return pts;
+}
+function verEnMapa(id){
+  const r = REG.find(x => x.id === id); const ll = r && parseCoord(r.coord); if (!ll) return;
+  irA('map'); setTimeout(() => { iniciarMapa(); mapa.invalidateSize(); mapa.setView(ll, 15); }, 50);
+}
+$('mRuta').onchange = dibujarMapa; $('mVer').onchange = dibujarMapa;
+
+/* ---------- vistas ---------- */
+function irA(v){
+  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-current', x.dataset.v === v));
+  document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + v);
+  scrollTo(0, 0);
+  if (v === 'map') setTimeout(() => { iniciarMapa(); if (mapa) mapa.invalidateSize(); }, 30);
+}
+document.querySelector('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) irA(b.dataset.v); });
+['lista','vigilar'].forEach(id => $(id).addEventListener('click', e => {
+  const d = e.target.closest('[data-del]'); if (d){ pedirBorrar(d.dataset.del); return; }
+  const v = e.target.closest('[data-ver]'); if (v){ verEnMapa(v.dataset.ver); return; }
+  const b = e.target.closest('.card>button'); if (!b) return;
+  const det = b.nextElementSibling; det.hidden = !det.hidden; b.setAttribute('aria-expanded', !det.hidden); if (!det.hidden) pintarFotos(det);
+}));
+let aBorrar = null;
+function pedirBorrar(id){ aBorrar = id; $('dlgTxt').textContent = '¿Borrar este registro? No se puede deshacer.'; $('dlg').showModal(); }
+$('dlgNo').onclick = () => $('dlg').close();
+$('dlgSi').onclick = () => { $('dlg').close(); if (aBorrar){ borrar(aBorrar); aBorrar = null; } };
+$('fRuta').onchange = render; $('fTramo').onchange = render;
+
+/* ---------- GPS ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-gps]'); if (!b) return;
+  const campo = $(b.dataset.gps);
+  if (!navigator.geolocation){ b.textContent = 'Sin GPS'; return; }
+  b.disabled = true; b.textContent = 'Buscando…';
+  navigator.geolocation.getCurrentPosition(p => {
+    campo.value = p.coords.latitude.toFixed(6) + ', ' + p.coords.longitude.toFixed(6);
+    b.disabled = false; b.textContent = 'Listo (±' + Math.round(p.coords.accuracy) + ' m)';
+  }, () => { b.disabled = false; b.textContent = 'No se pudo, probá de nuevo'; }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+});
+
+/* ---------- formularios ---------- */
+$('sTipo').innerHTML += TIPOS.map(t => '<option>' + esc(t) + '</option>').join('');
+$('sInt').innerHTML = INTERV.map((t, i) => '<label><input type="checkbox" id="sInt' + i + '" value="' + esc(t) + '">' + esc(t) + '</label>').join('');
+$('aFam').innerHTML += Object.keys(FAM).map(t => '<option>' + esc(t) + '</option>').join('');
+$('aFam').onchange = () => { const l = FAM[$('aFam').value] || []; $('aDet').innerHTML = '<option value="">' + (l.length ? 'Elegí' : 'Elegí primero el tipo') + '</option>' + l.map(t => '<option>' + esc(t) + '</option>').join(''); };
+$('locs').innerHTML = LOCS.map(l => '<option value="' + esc(l) + '">').join('');
+$('sFecha').value = hoy();
+try { $('aQuien').value = localStorage.getItem('puntosRevisar.quien') || ''; } catch {}
+const resetGps = () => document.querySelectorAll('[data-gps]').forEach(b => b.textContent = 'Usar mi ubicación');
+
+$('formSin').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = { id: uid(), tipo:'sin', fuente: document.querySelector('[name=sFuente]:checked').value, fecha: $('sFecha').value, hora: $('sHora').value,
+    ruta: normRuta($('sRuta').value), km: numKm($('sKm').value), loc: $('sLoc').value.trim(), coord: $('sCoord').value.trim(), tipoS: $('sTipo').value,
+    F: n0($('sF').value), G: n0($('sG').value), L: n0($('sL').value), interv: [...document.querySelectorAll('#sInt input:checked')].map(x => x.value),
+    ref: $('sRef').value.trim(), obs: $('sObs').value.trim(), creado: new Date().toISOString() };
+  guardar(r, 'sMsg'); $('sMsg').textContent = 'Guardado: ' + r.ruta + ' km ' + (r.km ?? '—') + '.'; $('formSin').reset(); $('sFecha').value = hoy(); resetGps();
+});
+/* La base gratis guarda cada foto como texto, con un máximo de 1 MB: se achica hasta que entre. */
+async function achicar(file){
+  const bmp = await createImageBitmap(file);
+  for (const [lado, cal] of [[1280, .72], [1024, .65], [800, .6], [640, .55]]){
+    const k = Math.min(1, lado / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const d = c.toDataURL('image/jpeg', cal); if (d.length < 700000) return d;
+  }
+  throw new Error('foto grande');
+}
+$('formFal').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = { id: uid(), tipo:'fal', fecha: hoy(), ruta: normRuta($('aRuta').value), km: numKm($('aKm').value), loc: $('aLoc').value.trim(), coord: $('aCoord').value.trim(),
+    fam: $('aFam').value, det: $('aDet').value, grav: document.querySelector('[name=aGrav]:checked').value, obs: $('aObs').value.trim(), quien: $('aQuien').value.trim(), creado: new Date().toISOString() };
+  let aviso = '';
+  const f = $('aFoto').files[0];
+  if (f){ try { const d = await achicar(f); r.foto = 'f-' + r.id; fotosMem[r.foto] = d; guardarFoto(r.foto, d, 'aMsg'); } catch { delete r.foto; aviso = ' La foto no se pudo guardar.'; } }
+  try { localStorage.setItem('puntosRevisar.quien', r.quien); } catch {}
+  guardar(r, 'aMsg'); $('aMsg').textContent = 'Guardada: ' + r.ruta + ' progresiva ' + r.km + '.' + aviso; const q = r.quien; $('formFal').reset(); $('aQuien').value = q; $('aFam').onchange(); resetGps();
+});
+
+/* ---------- pasar datos ---------- */
+const aB64 = b => new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(b); });
+async function entregar(nombreArch, texto, tipo){
+  const file = new File([texto], nombreArch, { type: tipo });
+  if (navigator.canShare && navigator.canShare({ files: [file] })){ try { await navigator.share({ files: [file], title: nombreArch }); $('dMsg').textContent = 'Listo.'; return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = nombreArch; document.body.appendChild(a); a.click(); a.remove();
+  $('dMsg').textContent = 'Archivo descargado.';
+}
+$('bExp').onclick = async () => {
+  const fotos = {};
+  $('dMsg').textContent = 'Preparando la copia…';
+  for (const r of REG) if (r.foto){ try { const d = await leerFoto(r.foto); if (d) fotos[r.foto] = d; } catch {} }
+  entregar('copia_puntos-a-revisar_' + hoy() + '.json', JSON.stringify({ formato: 'puntos-revisar-v1', generado: new Date().toISOString(), registros: REG, fotos }), 'application/json');
+};
+$('bCsv').onclick = () => {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const filas = [['Orden','Tramo','Localidad','Puntaje','Siniestros','Fallecidos','Graves','Leves','Fallas','Fallas graves','Lista']];
+  const T = tramos();
+  T.filter(t => t.sin.length).forEach((t, i) => filas.push([i + 1, nombre(t), t.loc, t.pts, t.sin.length, t.F, t.G, t.L, t.fal.length, t.fg, 'Principal']));
+  T.filter(t => !t.sin.length && t.fg).forEach((t, i) => filas.push([i + 1, nombre(t), t.loc, 0, 0, 0, 0, 0, t.fal.length, t.fg, 'A vigilar']));
+  entregar('puntos-a-revisar_' + hoy() + '.csv', '\ufeff' + filas.map(f => f.map(q).join(';')).join('\r\n'), 'text/csv');
+};
+function subirLista(lista, fotos){
+  let nuevos = 0;
+  for (const r of lista){
+    if (!r || typeof r.id !== 'string' || !/^[\w-]{1,80}$/.test(r.id) || (r.tipo !== 'sin' && r.tipo !== 'fal') || r.id.startsWith('ej')) continue;
+    if (REG.some(x => x.id === r.id)) continue;
+    const limpio = JSON.parse(JSON.stringify(r)); delete limpio.cargadoPor;
+    const d = limpio.foto && fotos[limpio.foto];
+    if (typeof d === 'string' && d.startsWith('data:image/') && d.length < 1000000 && /^[\w-]{1,90}$/.test(limpio.foto)) guardarFoto(limpio.foto, d, 'dMsg'); else delete limpio.foto;
+    guardar(limpio, 'dMsg'); nuevos++;
+  }
+  return nuevos;
+}
+const cuantos = n => n + ' registro' + (n === 1 ? '' : 's');
+$('iImp').onchange = async () => {
+  const f = $('iImp').files[0]; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()); const lista = Array.isArray(j) ? j : j.registros, fotos = (j && j.fotos) || {};
+    if (!Array.isArray(lista)) throw 0;
+    $('dMsg').textContent = 'Subí ' + cuantos(subirLista(lista, fotos)) + ' que no estaban en la base.';
+  } catch { $('dMsg').textContent = 'Ese archivo no tiene el formato de esta app.'; }
+  $('iImp').value = '';
+};
+
+/* ---------- datos que quedaron en el teléfono con la versión anterior ---------- */
+function leerViejos(){
+  return new Promise(ok => {
+    let q; try { q = indexedDB.open('puntos-revisar', 1); } catch { ok(null); return; }
+    q.onupgradeneeded = () => { const d = q.result; d.createObjectStore('registros', { keyPath: 'id' }); d.createObjectStore('fotos'); };
+    q.onerror = () => ok(null);
+    q.onsuccess = () => {
+      const d = q.result; const out = { registros: [], fotos: {} };
+      try {
+        const t = d.transaction(['registros', 'fotos'], 'readonly');
+        t.objectStore('registros').getAll().onsuccess = e => { out.registros = e.target.result || []; };
+        const sf = t.objectStore('fotos'); const c = sf.openCursor();
+        const blobs = [];
+        c.onsuccess = e => { const cur = e.target.result; if (cur){ blobs.push([cur.key, cur.value]); cur.continue(); } };
+        t.oncomplete = async () => { for (const [k, b] of blobs){ try { out.fotos[k] = await aB64(b); } catch {} } d.close(); ok(out); };
+        t.onerror = () => { d.close(); ok(null); };
+      } catch { d.close(); ok(null); }
+    };
+  });
+}
+let VIEJOS = null;
+async function revisarViejos(){
+  VIEJOS = await leerViejos();
+  const faltan = VIEJOS ? VIEJOS.registros.filter(r => r && !REG.some(x => x.id === r.id)).length : 0;
+  $('viejos').hidden = !faltan;
+  if (faltan) $('viejosTxt').textContent = 'Este teléfono tiene ' + cuantos(faltan) + ' cargados con la versión anterior, que todavía no están en la base.';
+}
+$('bViejos').onclick = () => { if (!VIEJOS) return; const n = subirLista(VIEJOS.registros, VIEJOS.fotos); $('viejos').hidden = true; $('dMsg').textContent = 'Subí ' + cuantos(n) + ' de la versión anterior. Quedan también guardados en este teléfono.'; };
+
+/* ---------- arranque ---------- */
+const MSG_LOGIN = { 'auth/invalid-credential': 'El correo o la contraseña no coinciden.', 'auth/wrong-password': 'El correo o la contraseña no coinciden.', 'auth/user-not-found': 'El correo o la contraseña no coinciden.', 'auth/too-many-requests': 'Demasiados intentos. Esperá unos minutos.', 'auth/network-request-failed': 'No hay conexión. Para entrar la primera vez hace falta señal.', 'auth/user-disabled': 'Este usuario está desactivado.' };
+if (!listo){
+  $('lMsg').textContent = 'Falta completar la configuración de Firebase (archivo firebase-config.js).';
+  $('formLogin').querySelectorAll('input,button').forEach(x => x.disabled = true);
+} else {
+  $('formLogin').addEventListener('submit', async e => {
+    e.preventDefault(); $('lMsg').textContent = 'Entrando…';
+    try { await signInWithEmailAndPassword(auth, $('lMail').value.trim(), $('lPass').value); $('lPass').value = ''; $('lMsg').textContent = ''; }
+    catch (er) { $('lMsg').textContent = MSG_LOGIN[er && er.code] || 'No se pudo entrar. Probá de nuevo.'; }
+  });
+  $('bOlvido').onclick = async () => {
+    const m = $('lMail').value.trim(); if (!m){ $('lMsg').textContent = 'Escribí tu correo y tocá de nuevo.'; return; }
+    try { await sendPasswordResetEmail(auth, m); } catch {}
+    $('lMsg').textContent = 'Si ese correo está dado de alta, te llega un mensaje para elegir una contraseña nueva.';
+  };
+  $('bSalir').onclick = () => signOut(auth);
+  onAuthStateChanged(auth, u => {
+    if (u){
+      YO = (u.email || '').toLowerCase();
+      document.body.classList.remove('fuera'); $('sesion').hidden = false; $('quienSoy').textContent = 'Sesión: ' + YO;
+      try { if (!localStorage.getItem('puntosRevisar.quien')) $('aQuien').value = YO.split('@')[0]; } catch {}
+      escuchar(); setTimeout(revisarViejos, 1500);
+    } else {
+      YO = ''; if (cortar){ cortar(); cortar = null; } REG = [];
+      document.body.classList.add('fuera'); $('sesion').hidden = true; render();
+    }
+  });
+}
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
+render();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
